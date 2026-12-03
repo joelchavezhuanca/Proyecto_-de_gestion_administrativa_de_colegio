@@ -26,6 +26,24 @@ Como institución educativa, deseo notificar a los apoderados por WhatsApp Busin
 - **RN-13 a RN-16:** Estados `{PENDIENTE, ENVIADO, ENTREGADO, FALLIDO}`. Conserva `referencia_proveedor`, `intentos` y `clave_idempotencia` (política de hasta **3 reintentos** sin duplicados). Los fallos de envío o falta de celular válido marcan `FALLIDO` sin alterar jamás la asistencia.
 - **RN-17:** Plantillas mínimas: `PUNTUAL` (alumno, fecha, hora), `TARDANZA` (alumno, fecha, hora, minutos), `AUSENCIA` (alumno, fecha, orientación para justificar).
 - **RN-18:** Webhooks actualizan estado `ENVIADO` → `ENTREGADO` o `FALLIDO` conservando referencia.
+- **RN-19:** La aplicación configura Meta Cloud mediante `META_WHATSAPP_TOKEN` y `META_WHATSAPP_PHONE_NUMBER_ID`. Las plantillas aprobadas (`ingreso_puntual`, `ingreso_tardanza`, `ausencia_alumno`, configurables por entorno) reciben variables en orden: puntual `(apoderado, alumno, fecha, hora)`, tardanza `(apoderado, alumno, fecha, hora, minutos)`, ausencia `(apoderado, alumno, fecha)`. El idioma por defecto es `es`.
+- **RN-20:** Cada plantilla puede declarar en Meta un encabezado fijo o dinámico de texto, o un encabezado de imagen; nunca ambos. Para valores dinámicos se admite `META_WHATSAPP_HEADER_TEXT` o `META_WHATSAPP_HEADER_IMAGE_URL` (URL HTTPS pública). La plantilla puede incluir hasta tres botones configurados/aprobados en Meta; parámetros de botones dinámicos se pasan mediante `META_WHATSAPP_BUTTON_PARAMETERS` como JSON con `index` (0-2), `type` (`quick_reply` o `url`) y `value` (payload de respuesta rápida o sufijo de URL aprobado). El esquema debe coincidir con los botones aprobados.
+- **RN-21:** Los entornos locales y de prueba usan simulación; producción sin credenciales registra el envío como `FALLIDO`. El panel `/whatsapp`, protegido por `CONFIGURAR_NOTIFICACIONES_WHATSAPP`, muestra los últimos 50 avisos y enmascara el número de destino.
+
+### Formato sugerido de las plantillas aprobadas
+
+El sistema envía las variables en el siguiente orden; el texto puede ajustarse mientras conserve
+los marcadores y el objetivo claro del aviso:
+
+| Plantilla | Cuerpo sugerido en Meta |
+| :--- | :--- |
+| `ingreso_puntual` | `Estimado/a {{1}}, {{2}} ingresó puntualmente el {{3}} a las {{4}}.` |
+| `ingreso_tardanza` | `Estimado/a {{1}}, {{2}} ingresó tarde el {{3}} a las {{4}}, con {{5}} de tardanza.` |
+| `ausencia_alumno` | `Estimado/a {{1}}, {{2}} no registró asistencia el {{3}}. Si tiene un motivo válido, comuníquese con secretaría para presentar la justificación.` |
+
+`{{1}}` es el nombre del apoderado; `{{2}}`, el del alumno; `{{3}}`, la fecha; `{{4}}`, la hora;
+`{{5}}`, la tardanza con unidad singular o plural. Si se configuran encabezados o parámetros de
+botón dinámicos, las tres plantillas deben compartir el mismo tipo y orden de componentes.
 
 ---
 

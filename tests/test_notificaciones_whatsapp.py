@@ -300,6 +300,12 @@ def test_encolar_puntual_queda_pendiente_sin_invocar_proveedor() -> None:
     assert noti.detalle_error is None
     assert noti.creado_en == noti.actualizado_en == AHORA
     assert noti.plantilla == "ingreso_puntual"
+    assert noti.parametros_plantilla == (
+        "María Lezano",
+        "Eduardo Luna Lezano",
+        "02/11/2026",
+        "07:10",
+    )
 
 
 def test_encolar_tardanza_queda_pendiente() -> None:
@@ -309,6 +315,19 @@ def test_encolar_tardanza_queda_pendiente() -> None:
     assert noti.tipo == TipoNotificacion.TARDANZA
     assert noti.clave_idempotencia == "ast-001:TARDANZA:2026-11-02"
     assert "2 minuto(s)" in noti.contenido
+    assert noti.parametros_plantilla == (
+        "María Lezano",
+        "Eduardo Luna Lezano",
+        "02/11/2026",
+        "07:16",
+        "2 minutos",
+    )
+
+
+def test_parametro_tardanza_usa_singular_para_un_minuto() -> None:
+    evento = _evento(EstadoAsistencia.TARDANZA, time(7, 16, 1), 1)
+    noti = Servicio.encolar_notificacion_ingreso(evento, _alumno(), _contacto(), AHORA)
+    assert noti.parametros_plantilla[-1] == "1 minuto"
 
 
 @pytest.mark.parametrize("estado", [EstadoAsistencia.AUSENTE, EstadoAsistencia.JUSTIFICADO])
@@ -379,6 +398,8 @@ def test_ausencias_automaticas_solo_ausentes_tras_cierre(
     assert notis[0].evento_origen_id == "cierre-2026-11-02"
     assert notis[0].clave_idempotencia == "ast-201:AUSENCIA:2026-11-02"
     assert notis[0].plantilla == "ausencia_alumno"
+    assert notis[0].parametros_plantilla[2] == "02/11/2026"
+    assert len(notis[0].parametros_plantilla) == 3
     assert notis[1].estado == EstadoNotificacion.FALLIDO
 
 

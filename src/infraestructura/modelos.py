@@ -17,6 +17,7 @@ from sqlalchemy import (
     Text,
     Time,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -588,6 +589,9 @@ class NotificacionWhatsappModel(Base):
     tipo: Mapped[str] = mapped_column(String(20), nullable=False)
     plantilla: Mapped[str] = mapped_column(String(60), nullable=False)
     contenido: Mapped[str] = mapped_column(Text, nullable=False)
+    parametros_plantilla_json: Mapped[str] = mapped_column(
+        Text, default="[]", server_default=text("'[]'"), nullable=False
+    )
     estado: Mapped[str] = mapped_column(String(20), default="PENDIENTE", nullable=False)
     intentos: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     referencia_proveedor: Mapped[str | None] = mapped_column(String(120), nullable=True)

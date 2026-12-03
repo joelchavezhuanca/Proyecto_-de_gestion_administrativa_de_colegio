@@ -23,6 +23,12 @@ from src.aplicacion.servicios_asistencia import ServicioAsistencia
 from src.aplicacion.servicios_seguridad import ServicioSeguridad
 from src.dominio.usuarios import RolUsuario
 from src.infraestructura.base_datos import crear_motor, crear_session_factory
+from src.infraestructura.whatsapp import (
+    NotificadorMetaCloud,
+    NotificadorNoConfigurado,
+    NotificadorSimulado,
+    crear_notificador_desde_entorno,
+)
 from src.presentacion.seguridad import (
     AlmacenSesiones,
     cargar_contexto_sesion,
@@ -149,6 +155,27 @@ def _configurar_persistencia(app: Flask) -> None:
 
 def _configurar_servicios(app: Flask) -> None:
     """Construye una sola vez los servicios de aplicación de la Ola 4."""
+    notificador = app.config.get("WHATSAPP_NOTIFICADOR")
+    if notificador is None:
+        if app.config.get("TESTING"):
+            notificador = NotificadorSimulado()
+        else:
+            entorno_produccion = (
+                str(app.config.get("FLASK_ENV") or os.environ.get("FLASK_ENV", "")).lower()
+                == "production"
+            )
+            notificador = crear_notificador_desde_entorno(entorno_produccion=entorno_produccion)
+    app.extensions["notificador_whatsapp"] = notificador
+    if isinstance(notificador, NotificadorMetaCloud):
+        modo_whatsapp = "meta_cloud"
+    elif isinstance(notificador, NotificadorNoConfigurado):
+        modo_whatsapp = "sin_configurar"
+    elif isinstance(notificador, NotificadorSimulado):
+        modo_whatsapp = "simulado"
+    else:
+        modo_whatsapp = "personalizado"
+    app.extensions["notificador_whatsapp_modo"] = modo_whatsapp
+
     fabrica = app.extensions.get("session_factory")
     if fabrica is None:
         return
@@ -159,7 +186,9 @@ def _configurar_servicios(app: Flask) -> None:
     if "servicio_academico" not in app.extensions:
         app.extensions["servicio_academico"] = ServicioAcademico(fabrica, reloj=reloj)
     if "servicio_asistencia" not in app.extensions:
-        app.extensions["servicio_asistencia"] = ServicioAsistencia(fabrica, reloj=reloj)
+        app.extensions["servicio_asistencia"] = ServicioAsistencia(
+            fabrica, reloj=reloj, notificador=notificador
+        )
 
 
 def _registrar_blueprints(app: Flask) -> None:
@@ -282,6 +311,7 @@ def _registrar_filtros_y_contexto(app: Flask) -> None:
         return {
             "usuario_actual": getattr(g, "usuario", None),
             "hora_sistema": ahora,
+            "fecha_sistema": ahora.date(),
             "anio_actual": ahora.year,
         }
 

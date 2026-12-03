@@ -125,7 +125,7 @@ class ServicioCarnets:
         """Genera un código QR opaco y único para el año lectivo (RN-05)."""
         existentes = set(codigos_existentes)
         while True:
-            codigo = f"DSV-{anio_lectivo}-{secrets.token_hex(6).upper()}"
+            codigo = f"DSV-{anio_lectivo}-{secrets.token_hex(16).upper()}"
             if codigo not in existentes:
                 return codigo
 

@@ -640,6 +640,7 @@ def test_base_html_navegacion_dinamica_segun_permisos():
     assert "Gestión de usuarios" in html_admin
     assert "Roles y permisos" in html_admin
     assert "Auditoría" in html_admin
+    assert "WhatsApp" in html_admin
 
     # Sin banners demo
     assert "Demostración académica" not in html_admin
@@ -670,6 +671,30 @@ def test_base_html_navegacion_dinamica_segun_permisos():
     assert "Gestión de usuarios" not in html_coord
     assert "Roles y permisos" not in html_coord
     assert "Auditoría" not in html_coord
+
+
+def test_footer_base_muestra_fecha_separada_de_la_hora() -> None:
+    def reloj():
+        return datetime(2026, 12, 3, 16, 20, tzinfo=ZONA_HORARIA_LIMA)
+
+    app = crear_app(
+        {
+            "SECRET_KEY": "test-key",
+            "WTF_CSRF_ENABLED": False,
+            "RELOJ": reloj,
+        }
+    )
+    blueprint = Blueprint("footer_test", __name__)
+
+    @blueprint.get("/footer-test")
+    def footer_test():
+        return render_template("base.html")
+
+    app.register_blueprint(blueprint)
+    respuesta = app.test_client().get("/footer-test")
+
+    assert respuesta.status_code == 200
+    assert "03/12/2026 · 16:20" in respuesta.get_data(as_text=True)
 
 
 def test_healthcheck_proxyfix_produccion_y_wsgi(monkeypatch):

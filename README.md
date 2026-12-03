@@ -75,6 +75,8 @@ Requisito: **Docker Desktop** iniciado.
 
 Los datos se guardan en la carpeta `datos_locales` (no se versiona). En producción (**Render.com**), el mismo `Dockerfile` se conecta a PostgreSQL inyectando `DATABASE_URL`, `SECRET_KEY`, `FLASK_ENV=production` y las credenciales iniciales por variables de entorno.
 
+Los avisos se disparan al confirmar el escaneo/registro de asistencia y se procesan en segundo plano; el panel **WhatsApp** muestra el resultado. En local se usa el simulador. Para enviar mensajes reales configure `META_WHATSAPP_TOKEN` y `META_WHATSAPP_PHONE_NUMBER_ID` como secretos del servidor y apruebe en Meta las plantillas `ingreso_puntual`, `ingreso_tardanza` y `ausencia_alumno` (o sus nombres configurados). Sus variables del cuerpo deben respetar este orden: puntual `(apoderado, alumno, fecha, hora)`, tardanza `(apoderado, alumno, fecha, hora, minutos)` y ausencia `(apoderado, alumno, fecha)`. Cada plantilla puede definir un encabezado de texto o imagen (nunca ambos) y hasta tres botones rápidos o CTA en Meta; los parámetros dinámicos de encabezado y botones se configuran con las variables `META_WHATSAPP_HEADER_*` y `META_WHATSAPP_BUTTON_PARAMETERS`. Confirme el consentimiento del contacto. En producción, si faltan credenciales, los avisos quedan como fallidos; no se simula un envío.
+
 ---
 
 ## Estructura del proyecto

@@ -25,6 +25,7 @@ from src.dominio.aforo import CierreYaEjecutadoException, PermisoAforoException
 from src.dominio.asistencia import (
     AlumnoNoEncontradoException,
     DniInvalidoException,
+    MetodoRegistro,
     RegistroDuplicadoException,
 )
 from src.dominio.auditoria import ZONA_HORARIA_LIMA
@@ -45,10 +46,12 @@ from src.infraestructura.modelos import (
     EstudianteApoderadoModel,
     EstudianteModel,
     JustificacionModel,
+    NotificacionWhatsappModel,
     PeriodoAcademicoModel,
     RolModel,
     UsuarioModel,
 )
+from src.infraestructura.whatsapp import NotificadorNoConfigurado, NotificadorSimulado
 from src.presentacion.app import crear_app
 from src.presentacion.bp_asistencia import (
     EXTENSION_SERVICIO_ASISTENCIA,
@@ -202,6 +205,7 @@ def _crear_app_web(
     fabrica: FabricaSesiones, servicio: ServicioAsistencia, *, con_seguridad: bool = True
 ) -> Flask:
     app = crear_app({"SECRET_KEY": "clave-de-prueba", "TESTING": True, "RELOJ": lambda: RELOJ})
+    app.extensions["session_factory"] = fabrica
     seguridad = ServicioSeguridad(fabrica, reloj=lambda: RELOJ) if con_seguridad else None
     registrar_modulo_asistencia(app, servicio, seguridad)
     return app
@@ -861,6 +865,9 @@ def test_pagina_asistencia_muestra_escaner_qr_y_tabla_del_dia(
     assert "lector-qr" in inicial
     assert "js/vendor/html5-qrcode.min.js" in inicial
     assert "data-form-unificado" in inicial
+    assert "data-panel-camara hidden" in inicial
+    assert "data-abrir-camara" in inicial
+    assert 'aria-expanded="false"' in inicial
     assert "Últimos registros de hoy" in inicial
     assert "Avisos por WhatsApp" not in inicial
 
@@ -875,6 +882,96 @@ def test_pagina_asistencia_muestra_escaner_qr_y_tabla_del_dia(
     actualizada = _texto(admin.get("/asistencia"))
     assert "Eduardo Luna Lezano" in actualizada
     assert "07:05" in actualizada
+
+
+def test_panel_whatsapp_muestra_avisos_y_enmascara_el_telefono(
+    app: Flask,
+    admin: FlaskClient,
+    servicio: ServicioAsistencia,
+    usuarios,
+    fabrica: FabricaSesiones,
+    alumno_id: int,
+) -> None:
+    assert alumno_id > 0
+    resultado = servicio.registrar_asistencia(
+        usuarios["admin"].id,
+        metodo=MetodoRegistro.CARNET,
+        codigo_carnet=CARNET,
+    )
+    for despacho in resultado.despachos:
+        despacho.result(timeout=3)
+
+    respuesta = admin.get("/whatsapp")
+    contenido = _texto(respuesta)
+
+    assert respuesta.status_code == 200
+    assert "Simulación local: no se envían mensajes reales." in contenido
+    assert "Eduardo Luna Lezano" in contenido
+    assert "Rosa Lezano" in contenido
+    assert "********4321" in contenido
+    assert "PUNTUAL" in contenido
+    assert "ENVIADO" in contenido
+    with fabrica() as session:
+        assert len(session.scalars(select(NotificacionWhatsappModel)).all()) == 1
+
+
+def test_panel_whatsapp_exige_permiso_de_configuracion(app: Flask, usuarios) -> None:
+    monitor = _login(app, usuarios["monitor"])
+
+    assert monitor.get("/whatsapp").status_code == 403
+
+
+def test_fabrica_app_inyecta_notificador_configurado(
+    fabrica: FabricaSesiones,
+    usuarios,
+    alumno_id: int,
+) -> None:
+    assert alumno_id > 0
+    app = crear_app(
+        {
+            "SECRET_KEY": "clave-de-prueba",
+            "TESTING": True,
+            "RELOJ": lambda: RELOJ,
+            "SESSION_FACTORY": fabrica,
+            "WHATSAPP_NOTIFICADOR": NotificadorSimulado(),
+        }
+    )
+    servicio_app = app.extensions["servicio_asistencia"]
+    try:
+        resultado = servicio_app.registrar_asistencia(
+            usuarios["admin"].id,
+            metodo=MetodoRegistro.CARNET,
+            codigo_carnet=CARNET,
+        )
+        for despacho in resultado.despachos:
+            despacho.result(timeout=3)
+
+        with fabrica() as session:
+            notificacion = session.scalars(select(NotificacionWhatsappModel)).one()
+            assert notificacion.estado == "ENVIADO"
+    finally:
+        servicio_app.cerrar()
+
+
+def test_fabrica_app_en_produccion_no_simula_sin_credenciales(
+    fabrica: FabricaSesiones,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("META_WHATSAPP_TOKEN", raising=False)
+    monkeypatch.delenv("META_WHATSAPP_PHONE_NUMBER_ID", raising=False)
+    app = crear_app(
+        {
+            "SECRET_KEY": "clave-de-prueba",
+            "FLASK_ENV": "production",
+            "SESSION_FACTORY": fabrica,
+        }
+    )
+    servicio_app = app.extensions["servicio_asistencia"]
+    try:
+        assert app.extensions["notificador_whatsapp_modo"] == "sin_configurar"
+        assert isinstance(app.extensions["notificador_whatsapp"], NotificadorNoConfigurado)
+    finally:
+        servicio_app.cerrar()
 
 
 def test_api_buscar_alumnos_filtra_y_protege_acceso(

@@ -73,6 +73,13 @@
         </a>
         {% endif %}
 
+        {% if tiene_permiso('CONFIGURAR_NOTIFICACIONES_WHATSAPP') %}
+        <a class="nav-link {{ 'activo' if ep == 'asistencia.ver_notificaciones_whatsapp' }}"
+           href="{{ safe_url_for('asistencia.ver_notificaciones_whatsapp', '/whatsapp') }}" {% if ep == 'asistencia.ver_notificaciones_whatsapp' %}aria-current="page"{% endif %}>
+          {{ icono('auditoria') }}<span>WhatsApp</span>
+        </a>
+        {% endif %}
+
         {% if tiene_permiso('GESTIONAR_ESTADOS_ACADEMICOS') %}
         <a class="nav-link {{ 'activo' if ep == 'alumnos.ver_estados' }}"
            href="{{ safe_url_for('alumnos.ver_estados', '/estados') }}" {% if ep == 'alumnos.ver_estados' %}aria-current="page"{% endif %}>
@@ -232,7 +239,7 @@
 
       <footer class="app-footer">
         <span>Colegio Domingo Savio S.A.C. · Sistema de gestión administrativa</span>
-        <span>{{ hora_sistema|fecha_corta }} · {{ hora_sistema|hora_corta }}</span>
+        <span>{{ fecha_sistema|fecha_corta }} · {{ hora_sistema|hora_corta }}</span>
       </footer>
     </div>
   </div>

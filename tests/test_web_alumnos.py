@@ -259,7 +259,14 @@ def _datos_matricula(
 
 def test_rutas_alumnos_exigen_sesion_401(entorno_web: dict[str, Any]) -> None:
     cliente = entorno_web["app"].test_client()
-    for ruta in ("/matricula", "/carnets", "/estados", "/pagos", "/pagos/alertas"):
+    for ruta in (
+        "/matricula",
+        "/carnets",
+        "/carnets/no-existe/qr.svg",
+        "/estados",
+        "/pagos",
+        "/pagos/alertas",
+    ):
         resp = cliente.get(ruta)
         assert resp.status_code == 401
 
@@ -277,6 +284,7 @@ def test_rbac_roles_base_y_personalizados(entorno_web: dict[str, Any]) -> None:
     # COORDINADOR: puede /carnets, pero 403 en /matricula, /estados, /pagos y /pagos/alertas
     cli_coord, csrf_coord = _autenticar(app, entorno_web["coord"])
     assert cli_coord.get("/carnets").status_code == 200
+    assert cli_coord.get("/carnets/no-existe/qr.svg").status_code == 404
     assert cli_coord.get("/matricula").status_code == 403
     assert cli_coord.get("/estados").status_code == 403
     assert cli_coord.get("/pagos").status_code == 403
@@ -305,11 +313,19 @@ def test_rbac_roles_base_y_personalizados(entorno_web: dict[str, Any]) -> None:
     assert cli_tes.get("/pagos/alertas").status_code == 200
     assert cli_tes.get("/matricula").status_code == 403
     assert cli_tes.get("/carnets").status_code == 403
+    assert cli_tes.get("/carnets/no-existe/qr.svg").status_code == 403
     assert cli_tes.get("/estados").status_code == 403
 
     # Rol personalizado DOCENTE: 403 en todos los módulos administrativos de alumnos
     cli_doc, _ = _autenticar(app, entorno_web["docente"], [entorno_web["rol_docente"]])
-    for ruta in ("/matricula", "/carnets", "/estados", "/pagos", "/pagos/alertas"):
+    for ruta in (
+        "/matricula",
+        "/carnets",
+        "/carnets/no-existe/qr.svg",
+        "/estados",
+        "/pagos",
+        "/pagos/alertas",
+    ):
         assert cli_doc.get(ruta).status_code == 403
 
 
@@ -411,6 +427,9 @@ def test_carnets_emision_validacion_anulacion_y_errores(entorno_web: dict[str, A
     assert resp_emit.status_code == 200
     html = resp_emit.get_data(as_text=True)
     assert "DSV-2026-" in html
+    assert "Carnet listo para entregar" in html
+    assert "Descargar QR SVG" in html
+    assert "Imprimir carnet" in html
 
     # Obtener el carnet emitido desde BD para validarlo y anularlo
     with entorno_web["session_factory"]() as session:
@@ -418,6 +437,13 @@ def test_carnets_emision_validacion_anulacion_y_errores(entorno_web: dict[str, A
 
         carnet = RepositorioCarnets(session).obtener_activo_por_alumno(1)
         assert carnet is not None
+
+    assert f"/carnets/{carnet.id}/qr.svg" in html
+    respuesta_qr = cliente.get(f"/carnets/{carnet.id}/qr.svg")
+    assert respuesta_qr.status_code == 200
+    assert respuesta_qr.mimetype == "image/svg+xml"
+    assert b"<svg" in respuesta_qr.data
+    assert respuesta_qr.headers["Cache-Control"] == "private, no-store"
 
     # Validar QR activo
     resp_val = cliente.post(
@@ -459,6 +485,7 @@ def test_carnets_emision_validacion_anulacion_y_errores(entorno_web: dict[str, A
     )
     assert resp_anu.status_code == 200
     assert "ANULADO" in resp_anu.get_data(as_text=True)
+    assert cliente.get(f"/carnets/{carnet.id}/qr.svg").status_code == 404
 
     # Validar carnet anulado -> 400 y re-anular -> 409
     assert (

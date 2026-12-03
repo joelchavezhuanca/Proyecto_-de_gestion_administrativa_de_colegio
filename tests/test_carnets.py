@@ -103,17 +103,17 @@ def rol_sin_permiso() -> Rol:
 def test_generar_codigo_qr_tiene_formato_opaco() -> None:
     codigo = ServicioCarnets.generar_codigo_qr(2026)
 
-    assert re.fullmatch(r"DSV-2026-[0-9A-F]{12}", codigo)
+    assert re.fullmatch(r"DSV-2026-[0-9A-F]{32}", codigo)
 
 
 def test_generar_codigo_qr_reintenta_ante_colision(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _fijar_token_qr(monkeypatch, "aaaaaaaaaaaa", "bbbbbbbbbbbb")
+    _fijar_token_qr(monkeypatch, "a" * 32, "b" * 32)
 
-    codigo = ServicioCarnets.generar_codigo_qr(2026, ["DSV-2026-AAAAAAAAAAAA"])
+    codigo = ServicioCarnets.generar_codigo_qr(2026, ["DSV-2026-" + "A" * 32])
 
-    assert codigo == "DSV-2026-BBBBBBBBBBBB"
+    assert codigo == "DSV-2026-" + "B" * 32
 
 
 # ---------------------------------------------------------------------------
@@ -125,7 +125,7 @@ def test_escenario_01_emitir_primer_carnet_activo(
     operador_admin: UsuarioOperador,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _fijar_token_qr(monkeypatch, "abcdef123456")
+    _fijar_token_qr(monkeypatch, "abcdef1234567890abcdef1234567890")
 
     resultado = ServicioCarnets.emitir_carnet(
         operador=operador_admin,
@@ -146,14 +146,14 @@ def test_escenario_01_emitir_primer_carnet_activo(
     assert carnet.anulado_en is None
     assert carnet.motivo_anulacion is None
     assert carnet.detalle_anulacion is None
-    assert carnet.codigo_qr == "DSV-2026-ABCDEF123456"
+    assert carnet.codigo_qr == "DSV-2026-ABCDEF1234567890ABCDEF1234567890"
 
 
 def test_emision_acepta_estado_como_string_activo(
     operador_admin: UsuarioOperador,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _fijar_token_qr(monkeypatch, "dddddddddddd")
+    _fijar_token_qr(monkeypatch, "d" * 32)
 
     resultado = ServicioCarnets.emitir_carnet(
         operador=operador_admin,
@@ -177,7 +177,7 @@ def test_escenario_02_reemitir_carnet_por_extravio_anula_el_anterior(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     anterior = _crear_carnet(codigo_qr="DSV-2026-AAAAAAAAAAAA")
-    _fijar_token_qr(monkeypatch, "bbbbbbbbbbbb")
+    _fijar_token_qr(monkeypatch, "b" * 32)
 
     resultado = ServicioCarnets.emitir_carnet(
         operador=operador_admin,
@@ -198,7 +198,7 @@ def test_escenario_02_reemitir_carnet_por_extravio_anula_el_anterior(
     assert anulado.motivo_anulacion == MotivoAnulacionCarnet.EXTRAVIO
     assert anulado.detalle_anulacion == "Robo en la calle"
     assert resultado.carnet_nuevo.estado == EstadoCarnet.ACTIVO
-    assert resultado.carnet_nuevo.codigo_qr == "DSV-2026-BBBBBBBBBBBB"
+    assert resultado.carnet_nuevo.codigo_qr == "DSV-2026-" + "B" * 32
     assert resultado.carnet_nuevo.codigo_qr != anterior.codigo_qr
     assert anterior.estado == EstadoCarnet.ACTIVO
 
@@ -208,7 +208,7 @@ def test_reposicion_acepta_motivo_como_string_mayusculas(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     anterior = _crear_carnet()
-    _fijar_token_qr(monkeypatch, "eeeeeeeeeeee")
+    _fijar_token_qr(monkeypatch, "e" * 32)
 
     resultado = ServicioCarnets.emitir_carnet(
         operador=operador_admin,
@@ -266,7 +266,7 @@ def test_emision_con_carnet_anulado_previo_no_exige_motivo(
         anulado_en=FECHA_HORA,
         motivo_anulacion=MotivoAnulacionCarnet.EXTRAVIO,
     )
-    _fijar_token_qr(monkeypatch, "333333333333")
+    _fijar_token_qr(monkeypatch, "3" * 32)
 
     resultado = ServicioCarnets.emitir_carnet(
         operador=operador_admin,
@@ -286,7 +286,7 @@ def test_emision_no_anula_carnet_de_otro_alumno(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     otro = _crear_carnet(id="car-otro", alumno_id=99)
-    _fijar_token_qr(monkeypatch, "444444444444")
+    _fijar_token_qr(monkeypatch, "4" * 32)
 
     resultado = ServicioCarnets.emitir_carnet(
         operador=operador_admin,
@@ -432,7 +432,7 @@ def test_permite_operacion_con_rol_personalizado_autorizado(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     operador = UsuarioOperador(id=9, username="gestor", rol="GESTOR_CARNETS")
-    _fijar_token_qr(monkeypatch, "cccccccccccc")
+    _fijar_token_qr(monkeypatch, "c" * 32)
 
     resultado = ServicioCarnets.emitir_carnet(
         operador=operador,

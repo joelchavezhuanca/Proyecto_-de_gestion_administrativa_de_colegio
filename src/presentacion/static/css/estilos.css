@@ -196,9 +196,13 @@ img {
 }
 
 .sidebar-nav {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .nav-link {
@@ -530,6 +534,95 @@ img {
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 14px;
   align-items: end;
+}
+
+.filtros-asistencia {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.filtros-asistencia .filtros-actions {
+  grid-column: 1 / -1;
+}
+
+.filtros-asistencia .filtros-actions .btn {
+  width: 100%;
+}
+
+.form.form-justificacion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.campo-justificacion-completo {
+  grid-column: 1 / -1;
+}
+
+.filtros-justificaciones {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.filtros-justificaciones .filtros-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 10px;
+}
+
+.filtros-justificaciones .filtros-actions .btn {
+  flex: 1;
+}
+
+.aforo-page,
+.aforo-administracion {
+  display: grid;
+  gap: 16px;
+}
+
+.aforo-filtros {
+  display: grid;
+  gap: 16px;
+}
+
+.aforo-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.aforo-section-head h2 {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.aforo-section-head p {
+  margin-top: 4px;
+  color: var(--texto-secundario);
+  font-size: 0.84rem;
+}
+
+.aforo-limpiar {
+  flex: 0 0 auto;
+  color: var(--verde);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.aforo-limpiar:hover {
+  text-decoration: underline;
+}
+
+.aforo-filtros-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(140px, auto);
+  gap: 14px;
+  align-items: end;
+}
+
+.aforo-filtros-actions .btn {
+  width: 100%;
+  min-height: 42px;
 }
 
 .filtros-actions {
@@ -911,6 +1004,130 @@ fieldset.field legend {
 .kpi-hint {
   color: var(--texto-secundario);
   font-size: 0.72rem;
+}
+
+.aforo-resumen {
+  display: grid;
+  gap: 14px;
+}
+
+.aforo-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 142px;
+  padding: 22px 26px;
+  border: 1px solid #174c29;
+  border-radius: var(--radio-lg);
+  background: linear-gradient(115deg, #0d3d1c, #15562d);
+  color: #fff;
+}
+
+.aforo-hero-total,
+.aforo-hero-asistencia {
+  display: flex;
+  flex-direction: column;
+}
+
+.aforo-hero-label {
+  color: #d3e6d3;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.aforo-hero-cifra {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.aforo-hero-cifra strong {
+  font-size: clamp(2.4rem, 5vw, 3.2rem);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.aforo-hero-cifra > span {
+  color: #e0eee0;
+  font-size: 0.9rem;
+}
+
+.aforo-hero-total p {
+  margin-top: 8px;
+  color: #d3e6d3;
+  font-size: 0.82rem;
+}
+
+.aforo-hero-asistencia {
+  min-width: 180px;
+  padding-left: 26px;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.aforo-hero-asistencia strong {
+  margin-top: 4px;
+  color: #fff;
+  font-size: 2rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.aforo-hero-meta {
+  margin-top: 4px;
+  color: #d3e6d3;
+  font-size: 0.76rem;
+}
+
+.aforo-kpi-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.aforo-kpi-grid .kpi-card {
+  min-width: 0;
+}
+
+.aforo-tabla tbody td {
+  font-variant-numeric: tabular-nums;
+}
+
+.aforo-salon-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.aforo-salon-link:hover strong {
+  color: var(--verde);
+  text-decoration: underline;
+}
+
+.aforo-salon-link span {
+  color: var(--texto-secundario);
+  font-size: 0.76rem;
+}
+
+.aforo-porcentaje {
+  display: inline-block;
+  min-width: 58px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eaf4e4;
+  color: var(--verde);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.aforo-administracion > .aforo-section-head {
+  padding: 0 2px;
 }
 
 /* --------------------------------------------------------------------------
@@ -2506,8 +2723,20 @@ fieldset.field legend {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .aforo-filtros-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .filtros-actions {
     grid-column: 1 / -1;
+  }
+
+  .aforo-filtros-actions {
+    grid-column: 1 / -1;
+  }
+
+  .aforo-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -2587,11 +2816,42 @@ fieldset.field legend {
     display: none;
   }
 
+  .form.form-justificacion {
+    grid-template-columns: 1fr;
+  }
+
+  .filtros-asistencia {
+    grid-template-columns: 1fr;
+  }
+
   .kpi-grid,
   .filtros-grid,
   .radio-cards,
   .radio-cards-tres {
     grid-template-columns: 1fr;
+  }
+
+  .aforo-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aforo-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .aforo-hero-asistencia {
+    min-width: 0;
+    padding: 14px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+    border-left: 0;
+  }
+
+  .aforo-section-head {
+    flex-direction: column;
+    gap: 8px;
   }
 
   .topbar h1 {
@@ -2665,6 +2925,265 @@ fieldset.field legend {
 
   .camara-pie [data-camara-estado] {
     flex-basis: 100%;
+  }
+}
+
+.carnet-emitido {
+  display: grid;
+  gap: 14px;
+}
+
+.carnet-emitido-head {
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.carnet-emitido-head h2 {
+  font-size: 1.1rem;
+}
+
+.carnet-emitido-head p {
+  margin-top: 4px;
+}
+
+.carnet-emitido-actions,
+.carnet-acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.carnet-print-card {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 620px);
+  min-height: 270px;
+  padding: 18px 20px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
+  background: linear-gradient(135deg, #fff, #f7faf4);
+  color: var(--texto);
+  box-shadow: 0 4px 14px rgba(20, 50, 20, 0.08);
+}
+
+.carnet-print-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.carnet-print-brand img {
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.carnet-print-brand div {
+  display: grid;
+  gap: 2px;
+}
+
+.carnet-print-brand strong {
+  color: var(--verde);
+  font-size: 0.94rem;
+}
+
+.carnet-print-brand span,
+.carnet-print-datos p {
+  color: var(--texto-secundario);
+  font-size: 0.78rem;
+}
+
+.carnet-print-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  align-items: center;
+  gap: 18px;
+}
+
+.carnet-print-etiqueta {
+  color: var(--texto-secundario);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.carnet-print-datos h3 {
+  margin: 4px 0 8px;
+  overflow-wrap: anywhere;
+  font-size: 1.18rem;
+  line-height: 1.2;
+}
+
+.carnet-print-datos p + p {
+  margin-top: 4px;
+}
+
+.carnet-print-estado {
+  display: inline-block;
+  margin-top: 9px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e8f4e8;
+  color: var(--exito);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.carnet-print-qr {
+  display: block;
+  width: 160px;
+  height: 160px;
+  padding: 5px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  background: #fff;
+  object-fit: contain;
+}
+
+.carnet-print-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px solid var(--borde);
+  color: var(--texto-secundario);
+  font-size: 0.7rem;
+}
+
+.carnet-print-footer .mono {
+  color: var(--texto);
+  font-size: 0.68rem;
+}
+
+.carnet-acciones .form-inline {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 620px) {
+  .carnet-emitido-head {
+    align-items: flex-start;
+  }
+
+  .carnet-emitido-actions {
+    width: 100%;
+  }
+
+  .carnet-emitido-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .carnet-print-card {
+    padding: 15px;
+  }
+
+  .carnet-print-body {
+    grid-template-columns: minmax(0, 1fr) 112px;
+    gap: 10px;
+  }
+
+  .carnet-print-qr {
+    width: 112px;
+    height: 112px;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  .sidebar,
+  .topbar,
+  .app-footer,
+  .flash-stack,
+  .no-print {
+    display: none !important;
+  }
+
+  .app-shell,
+  .app-main,
+  .contenido {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .carnet-emitido {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .carnet-emitido-head {
+    display: none !important;
+  }
+
+  .carnet-print-card {
+    width: 85.6mm;
+    height: 54mm;
+    min-height: 54mm;
+    padding: 3mm;
+    gap: 2mm;
+    border: 0.3mm solid #52634f;
+    border-radius: 3mm;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .carnet-print-brand {
+    gap: 2mm;
+    padding-bottom: 1.5mm;
+  }
+
+  .carnet-print-brand img {
+    width: 8mm;
+    height: 8mm;
+  }
+
+  .carnet-print-brand strong {
+    font-size: 8pt;
+  }
+
+  .carnet-print-brand span,
+  .carnet-print-datos p {
+    font-size: 6pt;
+  }
+
+  .carnet-print-body {
+    grid-template-columns: minmax(0, 1fr) 30mm;
+    gap: 2mm;
+  }
+
+  .carnet-print-datos h3 {
+    margin: 1mm 0;
+    font-size: 9pt;
+  }
+
+  .carnet-print-etiqueta,
+  .carnet-print-estado,
+  .carnet-print-footer {
+    font-size: 5.5pt;
+  }
+
+  .carnet-print-qr {
+    width: 30mm;
+    height: 30mm;
+    padding: 1mm;
+  }
+
+  .carnet-print-footer {
+    padding-top: 1.5mm;
   }
 }
 
