@@ -20,6 +20,7 @@ import time as time_mod
 import urllib.error
 import urllib.request
 from concurrent.futures import Future
+from dataclasses import replace
 from datetime import date, datetime
 from io import BytesIO
 from typing import Any
@@ -40,6 +41,7 @@ from src.infraestructura.exportadores import (
 )
 from src.infraestructura.whatsapp import (
     NotificadorMetaCloud,
+    NotificadorNoConfigurado,
     NotificadorSimulado,
     WorkerNotificacionesAsincrono,
     _describir_error_http,
@@ -75,6 +77,7 @@ def _notificacion(
         detalle_error=None,
         creado_en=ahora,
         actualizado_en=ahora,
+        parametros_plantilla=("María Lezano", "Juan", "02/11/2026", "07:10"),
     )
 
 
@@ -208,6 +211,75 @@ class TestNotificadorMetaCloud:
         notificador = self._notificador()
         cuerpo = notificador._construir_cuerpo(notif)
         assert cuerpo["template"]["name"] == "ausencia_alumno"
+        assert cuerpo["template"]["language"] == {"code": "es"}
+        assert cuerpo["template"]["components"][0] == {
+            "type": "body",
+            "parameters": [
+                {"type": "text", "text": "María Lezano"},
+                {"type": "text", "text": "Juan"},
+                {"type": "text", "text": "02/11/2026"},
+                {"type": "text", "text": "07:10"},
+            ],
+        }
+
+    def test_payload_puede_incluir_un_encabezado_de_imagen_y_tres_botones(self) -> None:
+        notificador = NotificadorMetaCloud(
+            self._TOKEN,
+            self._PHONE_ID,
+            idioma_plantilla="es_PE",
+            encabezado_imagen_url="https://colegio.example/aviso.png",
+            parametros_botones=(
+                (0, "quick_reply", "confirmar"),
+                (1, "url", "asistencia"),
+                (2, "quick_reply", "justificar"),
+            ),
+        )
+
+        componentes = notificador._construir_cuerpo(_notificacion())["template"]["components"]
+        assert componentes[0] == {
+            "type": "header",
+            "parameters": [
+                {
+                    "type": "image",
+                    "image": {"link": "https://colegio.example/aviso.png"},
+                }
+            ],
+        }
+        assert componentes[1]["type"] == "body"
+        assert componentes[2:] == [
+            {
+                "type": "button",
+                "sub_type": "quick_reply",
+                "index": "0",
+                "parameters": [{"type": "payload", "payload": "confirmar"}],
+            },
+            {
+                "type": "button",
+                "sub_type": "url",
+                "index": "1",
+                "parameters": [{"type": "text", "text": "asistencia"}],
+            },
+            {
+                "type": "button",
+                "sub_type": "quick_reply",
+                "index": "2",
+                "parameters": [{"type": "payload", "payload": "justificar"}],
+            },
+        ]
+
+    def test_rechaza_encabezado_de_texto_e_imagen_al_mismo_tiempo(self) -> None:
+        with pytest.raises(ValueError, match="no ambos"):
+            NotificadorMetaCloud(
+                self._TOKEN,
+                self._PHONE_ID,
+                encabezado_texto="Aviso escolar",
+                encabezado_imagen_url="https://colegio.example/aviso.png",
+            )
+
+    def test_rechaza_notificacion_sin_variables_plantilla(self) -> None:
+        notif = replace(_notificacion(), parametros_plantilla=())
+        with pytest.raises(ValueError, match="variables ordenadas"):
+            self._notificador()._construir_cuerpo(notif)
 
     def test_timeout_es_menor_o_igual_a_5_segundos(self) -> None:
         """Verifica que el timeout configurado no excede 5 s (requisito PBI-17)."""
@@ -339,6 +411,45 @@ class TestCrearNotificadorDesdeEntorno:
         notificador = crear_notificador_desde_entorno()
         assert isinstance(notificador, NotificadorMetaCloud)
 
+    def test_configura_plantilla_idioma_encabezado_y_boton_dinamico(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("META_WHATSAPP_TOKEN", "tok-123")
+        monkeypatch.setenv("META_WHATSAPP_PHONE_NUMBER_ID", "ph-456")
+        monkeypatch.setenv("META_WHATSAPP_TEMPLATE_PUNTUAL", "aviso_ingreso_v2")
+        monkeypatch.setenv("META_WHATSAPP_TEMPLATE_LANGUAGE", "es_PE")
+        monkeypatch.setenv("META_WHATSAPP_HEADER_TEXT", "Aviso de asistencia")
+        monkeypatch.setenv(
+            "META_WHATSAPP_BUTTON_PARAMETERS",
+            '[{"index":0,"type":"quick_reply","value":"confirmar"}]',
+        )
+
+        notificador = crear_notificador_desde_entorno()
+        assert isinstance(notificador, NotificadorMetaCloud)
+        plantilla = notificador._construir_cuerpo(_notificacion())["template"]
+        assert plantilla["name"] == "aviso_ingreso_v2"
+        assert plantilla["language"] == {"code": "es_PE"}
+        assert plantilla["components"][0]["type"] == "header"
+        assert plantilla["components"][-1] == {
+            "type": "button",
+            "sub_type": "quick_reply",
+            "index": "0",
+            "parameters": [{"type": "payload", "payload": "confirmar"}],
+        }
+
+    def test_rechaza_mas_de_tres_parametros_de_botones(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("META_WHATSAPP_TOKEN", "tok-123")
+        monkeypatch.setenv("META_WHATSAPP_PHONE_NUMBER_ID", "ph-456")
+        botones = [
+            {"index": indice, "type": "quick_reply", "value": str(indice)} for indice in range(4)
+        ]
+        monkeypatch.setenv("META_WHATSAPP_BUTTON_PARAMETERS", json.dumps(botones))
+
+        with pytest.raises(ValueError, match="como máximo 3"):
+            crear_notificador_desde_entorno()
+
     def test_token_vacio_devuelve_simulado(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("META_WHATSAPP_TOKEN", "")
         monkeypatch.setenv("META_WHATSAPP_PHONE_NUMBER_ID", "ph-456")
@@ -350,6 +461,18 @@ class TestCrearNotificadorDesdeEntorno:
         monkeypatch.setenv("META_WHATSAPP_PHONE_NUMBER_ID", "")
         notificador = crear_notificador_desde_entorno()
         assert isinstance(notificador, NotificadorSimulado)
+
+    def test_sin_credenciales_en_produccion_no_simula_envio(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("META_WHATSAPP_TOKEN", raising=False)
+        monkeypatch.delenv("META_WHATSAPP_PHONE_NUMBER_ID", raising=False)
+        notificador = crear_notificador_desde_entorno(entorno_produccion=True)
+
+        assert isinstance(notificador, NotificadorNoConfigurado)
+        resultado = notificador.enviar(_notificacion())
+        assert resultado.exitoso is False
+        assert resultado.estado_reportado == EstadoNotificacion.FALLIDO
 
 
 # ===========================================================================

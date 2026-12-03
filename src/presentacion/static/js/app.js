@@ -29,6 +29,12 @@
     });
   });
 
+  document.querySelectorAll("[data-imprimir-carnet]").forEach(function (boton) {
+    boton.addEventListener("click", function () {
+      window.print();
+    });
+  });
+
   document.querySelectorAll("form[data-confirmar]").forEach(function (formulario) {
     formulario.addEventListener("submit", function (evento) {
       const mensaje = formulario.getAttribute("data-confirmar");

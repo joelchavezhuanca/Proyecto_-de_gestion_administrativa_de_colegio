@@ -36,7 +36,7 @@
   </div>
 
   <div class="registro-paneles" data-registro-paneles>
-    <div class="panel-camara" id="panel-camara" data-panel-camara>
+    <div class="panel-camara" id="panel-camara" data-panel-camara hidden>
       <div class="camara-cabecera">
         <div class="camara-titulo">
           <p class="registro-kicker">Lector QR</p>
@@ -69,7 +69,7 @@
           </select>
         </div>
         <p class="field-help" data-camara-estado aria-live="polite">
-          La decodificación del QR ocurre en el navegador. El video no se envía al servidor.
+          Presione «Escanear con cámara» para activar el visor. El video no se envía al servidor.
         </p>
       </div>
     </div>
@@ -106,7 +106,7 @@
 
       <div class="registro-atajos">
         <button class="btn btn-secundario btn-camara" type="button" data-abrir-camara
-                aria-expanded="true" aria-controls="panel-camara">
+                aria-expanded="false" aria-controls="panel-camara">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" stroke-linejoin="round"/>
             <circle cx="12" cy="13" r="3.2"/>
@@ -218,7 +218,7 @@
     <div class="card-head">
       <h2 id="historial-titulo">Historial de modificaciones</h2>
     </div>
-    <form class="form filtros-grid" method="get" action="{{ url_for('asistencia.historial_asistencia') }}">
+    <form class="filtros-grid filtros-asistencia" method="get" action="{{ url_for('asistencia.historial_asistencia') }}">
       <div class="field">
         <label for="h-desde">Desde</label>
         <input id="h-desde" name="fecha_desde" type="date" value="{{ filtros.get('fecha_desde', '') }}">

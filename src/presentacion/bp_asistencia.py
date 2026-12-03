@@ -385,6 +385,35 @@ def ver_asistencia():
     return _render_asistencia()
 
 
+@bp_asistencia.get("/whatsapp")
+@permiso_requerido(PermisoOperacion.CONFIGURAR_NOTIFICACIONES_WHATSAPP)
+def ver_notificaciones_whatsapp():
+    avisos = _servicio().listar_notificaciones_whatsapp(limite=50)
+    notificaciones = [
+        {
+            "fecha": aviso.fecha,
+            "alumno": aviso.alumno,
+            "apoderado": aviso.apoderado or "Sin contacto",
+            "telefono": _enmascarar_telefono(aviso.telefono),
+            "tipo": aviso.tipo,
+            "estado": aviso.estado,
+            "intentos": aviso.intentos,
+        }
+        for aviso in avisos
+    ]
+    return render_template(
+        "whatsapp.html",
+        notificaciones=notificaciones,
+        modo=current_app.extensions.get("notificador_whatsapp_modo", "simulado"),
+    )
+
+
+def _enmascarar_telefono(telefono: str | None) -> str:
+    if not telefono:
+        return "Sin número"
+    return f"{'*' * max(0, len(telefono) - 4)}{telefono[-4:]}"
+
+
 @bp_asistencia.get("/api/alumnos")
 @permiso_requerido(PermisoOperacion.REGISTRAR_ASISTENCIA)
 def buscar_alumnos_api():
@@ -538,6 +567,7 @@ def _render_justificaciones(justificaciones: list[Any] | None = None) -> str:
         categorias=list(CategoriaJustificacion),
         estados=list(EstadoJustificacion),
         filtros=request.args,
+        formulario=request.form,
     )
 
 

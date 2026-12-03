@@ -9,10 +9,59 @@
 {% endblock %}
 
 {% block contenido %}
-<section class="grid-dos">
+{% if carnet_emitido and alumno_carnet %}
+<section class="card carnet-emitido" aria-labelledby="carnet-emitido-titulo">
+  <div class="card-head carnet-emitido-head no-print">
+    <div>
+      <h2 id="carnet-emitido-titulo">Carnet listo para entregar</h2>
+      <p class="muted small">El QR contiene solo el código opaco del carnet, no datos personales.</p>
+    </div>
+    <div class="carnet-emitido-actions">
+      <a class="btn btn-secundario btn-pequeno"
+         href="{{ url_for('alumnos.qr_carnet_svg', carnet_id=carnet_emitido.id) }}"
+         download="carnet-qr.svg">Descargar QR SVG</a>
+      <button class="btn btn-primario btn-pequeno" type="button" data-imprimir-carnet>
+        Imprimir carnet
+      </button>
+    </div>
+  </div>
+
+  <article class="carnet-print-card" id="carnet-para-imprimir">
+    <header class="carnet-print-brand">
+      <img src="{{ url_for('static', filename='assets/branding/escudo-domingo-savio.png') }}"
+           alt="" width="42" height="42">
+      <div>
+        <strong>Colegio Domingo Savio</strong>
+        <span>Carnet escolar · {{ carnet_emitido.codigo_qr.split('-')[1] }}</span>
+      </div>
+    </header>
+    <div class="carnet-print-body">
+      <div class="carnet-print-datos">
+        <span class="carnet-print-etiqueta">Estudiante</span>
+        <h3>{{ alumno_carnet.nombres }} {{ alumno_carnet.apellidos }}</h3>
+        <p class="carnet-print-codigo">Código: <strong>{{ alumno_carnet.codigo_estudiante }}</strong></p>
+        <p>{{ alumno_carnet.nivel }} · {{ alumno_carnet.grado }} «{{ alumno_carnet.seccion }}»</p>
+        <span class="carnet-print-estado">ACTIVO</span>
+      </div>
+      <img class="carnet-print-qr"
+           src="{{ url_for('alumnos.qr_carnet_svg', carnet_id=carnet_emitido.id) }}"
+           alt="Código QR del carnet escolar" width="160" height="160">
+    </div>
+    <footer class="carnet-print-footer">
+      <span>Presente este código al registrar el ingreso.</span>
+      <strong class="mono">{{ carnet_emitido.codigo_qr }}</strong>
+    </footer>
+  </article>
+</section>
+{% endif %}
+
+<section class="grid-dos no-print">
   <article class="card">
     <div class="card-head">
-      <h2>Emitir o reponer carnet QR</h2>
+      <div>
+        <h2>Emitir o reponer carnet</h2>
+        <p class="muted small">Se genera un QR único para el estudiante seleccionado.</p>
+      </div>
     </div>
     <form class="form" method="post" action="{{ url_for('alumnos.emitir_carnet') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -50,13 +99,16 @@
         <input id="detalle_anulacion" name="detalle_anulacion" type="text" placeholder="Opcional">
       </div>
 
-      <button class="btn btn-primario" type="submit">Emitir carnet QR</button>
+      <button class="btn btn-primario" type="submit">Generar carnet y QR</button>
     </form>
   </article>
 
   <article class="card">
     <div class="card-head">
-      <h2>Validar código QR</h2>
+      <div>
+        <h2>Validar carnet</h2>
+        <p class="muted small">Comprueba manualmente si un código sigue habilitado.</p>
+      </div>
     </div>
     <form class="form" method="post" action="{{ url_for('alumnos.validar_carnet') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -77,9 +129,12 @@
   </article>
 </section>
 
-<section class="card">
+<section class="card carnet-historial no-print">
   <div class="card-head">
-    <h2>Historial de carnets por estudiante</h2>
+    <div>
+      <h2>Historial de carnets</h2>
+      <p class="muted small">Consulta emisiones anteriores y gestiona su vigencia.</p>
+    </div>
     <form class="form-inline" method="get" action="{{ url_for('alumnos.ver_carnets') }}">
       <select name="alumno_id" aria-label="Seleccionar estudiante">
         <option value="">Seleccione estudiante…</option>
@@ -114,17 +169,23 @@
               <td>{{ carnet.motivo_anulacion.value if carnet.motivo_anulacion else "—" }}</td>
               <td>
                 {% if carnet.estado.value == "ACTIVO" %}
-                  <form class="form-inline" method="post" action="{{ url_for('alumnos.anular_carnet', carnet_id=carnet.id) }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="alumno_id" value="{{ carnet.alumno_id }}">
-                    <select name="motivo" aria-label="Motivo de anulación" required>
-                      {% for motivo in motivos_anulacion %}
-                        <option value="{{ motivo.value }}">{{ motivo.value }}</option>
-                      {% endfor %}
-                    </select>
-                    <input name="detalle" type="text" placeholder="Detalle">
-                    <button class="btn btn-peligro-suave btn-pequeno" type="submit">Anular</button>
-                  </form>
+                  <div class="carnet-acciones">
+                    <a class="btn btn-secundario btn-pequeno"
+                       href="{{ url_for('alumnos.qr_carnet_svg', carnet_id=carnet.id) }}"
+                       download="carnet-qr.svg">Descargar QR</a>
+                    <form class="form-inline" method="post" action="{{ url_for('alumnos.anular_carnet', carnet_id=carnet.id) }}"
+                          data-confirmar="¿Confirma la anulación de este carnet? El QR dejará de habilitar ingresos.">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="alumno_id" value="{{ carnet.alumno_id }}">
+                      <select name="motivo" aria-label="Motivo de anulación" required>
+                        {% for motivo in motivos_anulacion %}
+                          <option value="{{ motivo.value }}">{{ motivo.value }}</option>
+                        {% endfor %}
+                      </select>
+                      <input name="detalle" type="text" placeholder="Detalle">
+                      <button class="btn btn-peligro-suave btn-pequeno" type="submit">Anular</button>
+                    </form>
+                  </div>
                 {% else %}
                   <span class="muted small">Anulado</span>
                 {% endif %}

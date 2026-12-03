@@ -21,6 +21,7 @@ cliente; el reloj es inyectable para pruebas deterministas.
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -256,6 +257,7 @@ def _notificacion_model_a_dominio(modelo: NotificacionWhatsappModel) -> Notifica
         tipo=TipoNotificacion(modelo.tipo),
         plantilla=modelo.plantilla,
         contenido=modelo.contenido,
+        parametros_plantilla=tuple(json.loads(modelo.parametros_plantilla_json or "[]")),
         estado=EstadoNotificacion(modelo.estado),
         intentos=modelo.intentos,
         referencia_proveedor=modelo.referencia_proveedor,
@@ -278,6 +280,7 @@ def _notificacion_dominio_a_model(n: NotificacionWhatsApp) -> NotificacionWhatsa
         tipo=n.tipo.value,
         plantilla=n.plantilla,
         contenido=n.contenido,
+        parametros_plantilla_json=json.dumps(n.parametros_plantilla, ensure_ascii=False),
         estado=n.estado.value,
         intentos=n.intentos,
         referencia_proveedor=n.referencia_proveedor,
@@ -373,6 +376,17 @@ class ResultadoRegistroAsistenciaAplicacion:
     alumno: Alumno | None = None
 
 
+@dataclass(frozen=True)
+class NotificacionWhatsAppResumen:
+    fecha: datetime
+    alumno: str
+    apoderado: str | None
+    telefono: str | None
+    tipo: str
+    estado: str
+    intentos: int
+
+
 # ---------------------------------------------------------------------------
 # Servicio de asistencia
 # ---------------------------------------------------------------------------
@@ -438,6 +452,40 @@ class ServicioAsistencia:
             return [
                 (asistencia_model_a_dominio(m), alumnos_por_id.get(m.estudiante_id))
                 for m in asistencias_orm
+            ]
+
+    def listar_notificaciones_whatsapp(
+        self, *, limite: int = 50
+    ) -> list[NotificacionWhatsAppResumen]:
+        """Devuelve los avisos recientes con el alumno y el contacto asociado."""
+        with SqlAlchemyUnitOfWork(self._session_factory) as uow:
+            filas = uow.session.execute(
+                select(
+                    NotificacionWhatsappModel,
+                    EstudianteModel.nombres,
+                    EstudianteModel.apellidos,
+                )
+                .join(
+                    EstudianteModel,
+                    EstudianteModel.id == NotificacionWhatsappModel.estudiante_id,
+                )
+                .order_by(
+                    NotificacionWhatsappModel.creado_en.desc(),
+                    NotificacionWhatsappModel.id.desc(),
+                )
+                .limit(limite)
+            ).all()
+            return [
+                NotificacionWhatsAppResumen(
+                    fecha=notificacion.creado_en,
+                    alumno=f"{nombres} {apellidos}".strip(),
+                    apoderado=notificacion.apoderado_nombre,
+                    telefono=notificacion.telefono_destino,
+                    tipo=notificacion.tipo,
+                    estado=notificacion.estado,
+                    intentos=notificacion.intentos,
+                )
+                for notificacion, nombres, apellidos in filas
             ]
 
     def _ahora(self) -> datetime:

@@ -19,6 +19,7 @@ from src.infraestructura import (
     obtener_database_url,
     sembrar_seguridad_base,
 )
+from src.infraestructura.base_datos import _migrar_parametros_plantilla_whatsapp
 from src.infraestructura.modelos import (
     ActividadEvaluableModel,
     AlertaPagoSilenciosaModel,
@@ -314,6 +315,23 @@ def test_base_datos_obtener_url_y_inicializar_bd_idempotente(
             sembrar_seguridad_base(session)
             session.commit()
             assert session.scalar(select(func.count(RolModel.id))) == 3
+    finally:
+        engine.dispose()
+
+
+def test_migracion_agrega_parametros_plantilla_a_tabla_existente() -> None:
+    engine = crear_motor("sqlite:///:memory:")
+    try:
+        with engine.begin() as conexion:
+            conexion.execute(text("CREATE TABLE notificaciones_whatsapp (id TEXT PRIMARY KEY)"))
+
+        _migrar_parametros_plantilla_whatsapp(engine)
+        _migrar_parametros_plantilla_whatsapp(engine)
+
+        columnas = {
+            columna["name"] for columna in inspect(engine).get_columns("notificaciones_whatsapp")
+        }
+        assert "parametros_plantilla_json" in columnas
     finally:
         engine.dispose()
 

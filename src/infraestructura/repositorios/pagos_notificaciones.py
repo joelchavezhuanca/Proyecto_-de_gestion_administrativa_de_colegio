@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -223,6 +224,7 @@ class RepositorioNotificacionesWhatsApp:
             tipo=TipoNotificacion(modelo.tipo),
             plantilla=modelo.plantilla,
             contenido=modelo.contenido,
+            parametros_plantilla=tuple(json.loads(modelo.parametros_plantilla_json or "[]")),
             estado=EstadoNotificacion(modelo.estado),
             intentos=modelo.intentos,
             referencia_proveedor=modelo.referencia_proveedor,
@@ -246,6 +248,9 @@ class RepositorioNotificacionesWhatsApp:
                 tipo=notificacion.tipo.value,
                 plantilla=notificacion.plantilla,
                 contenido=notificacion.contenido,
+                parametros_plantilla_json=json.dumps(
+                    notificacion.parametros_plantilla, ensure_ascii=False
+                ),
                 estado=notificacion.estado.value,
                 intentos=notificacion.intentos,
                 referencia_proveedor=notificacion.referencia_proveedor,
@@ -255,6 +260,9 @@ class RepositorioNotificacionesWhatsApp:
             )
             self.sesion.add(modelo)
         else:
+            modelo.parametros_plantilla_json = json.dumps(
+                notificacion.parametros_plantilla, ensure_ascii=False
+            )
             modelo.estado = notificacion.estado.value
             modelo.intentos = notificacion.intentos
             modelo.referencia_proveedor = notificacion.referencia_proveedor

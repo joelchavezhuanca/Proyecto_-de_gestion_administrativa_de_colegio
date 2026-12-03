@@ -1013,10 +1013,6 @@
       detenerCamara();
     });
 
-    /* El escáner se muestra abierto desde el inicio: arrancar la cámara al cargar. */
-    if (panelCamara && !panelCamara.hidden) {
-      iniciarCamara();
-    }
   }
 
   /* ============================ Refresco KPI de aforo ============================ */

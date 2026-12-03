@@ -100,6 +100,7 @@ class NotificacionWhatsApp:
     detalle_error: str | None
     creado_en: datetime
     actualizado_en: datetime
+    parametros_plantilla: tuple[str, ...] = ()
 
 
 class PuertoNotificadorWhatsApp(Protocol):
@@ -244,6 +245,42 @@ class ServicioNotificacionesWhatsApp:
             detalle_error=None if telefono else DETALLE_CONTACTO_INVALIDO,
             creado_en=ahora,
             actualizado_en=ahora,
+            parametros_plantilla=ServicioNotificacionesWhatsApp._parametros_plantilla(
+                tipo,
+                alumno,
+                fecha_escolar,
+                contacto.nombre_apoderado if contacto else None,
+                hora_efectiva,
+                minutos_tardanza,
+            ),
+        )
+
+    @staticmethod
+    def _parametros_plantilla(
+        tipo: TipoNotificacion,
+        alumno: Alumno,
+        fecha_escolar: date,
+        apoderado_nombre: str | None,
+        hora_efectiva: time | None,
+        minutos_tardanza: int,
+    ) -> tuple[str, ...]:
+        """Genera variables ordenadas para coincidir con las plantillas aprobadas de Meta."""
+        parametros = (
+            apoderado_nombre or "apoderado",
+            f"{alumno.nombres} {alumno.apellidos}".strip(),
+            fecha_escolar.strftime("%d/%m/%Y"),
+        )
+        if tipo == TipoNotificacion.AUSENCIA:
+            return parametros
+        if hora_efectiva is None:
+            raise NotificacionException("La hora de ingreso es obligatoria para esta plantilla.")
+        if tipo == TipoNotificacion.PUNTUAL:
+            return (*parametros, hora_efectiva.strftime("%H:%M"))
+        unidad_tardanza = "minuto" if minutos_tardanza == 1 else "minutos"
+        return (
+            *parametros,
+            hora_efectiva.strftime("%H:%M"),
+            f"{minutos_tardanza} {unidad_tardanza}",
         )
 
     @staticmethod

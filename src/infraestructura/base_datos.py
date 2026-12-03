@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from typing import Final
 
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import create_engine, event, inspect, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -87,6 +87,21 @@ def crear_motor(database_url: str | None = None, *, echo: bool = False) -> Engin
 def crear_session_factory(engine: Engine) -> sessionmaker[Session]:
     """Devuelve una fábrica de sesiones SQLAlchemy 2.0 sin expiración al confirmar."""
     return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+def _migrar_parametros_plantilla_whatsapp(engine: Engine) -> None:
+    """Agrega el almacenamiento de variables a bases existentes sin perder avisos."""
+    columnas = {
+        columna["name"] for columna in inspect(engine).get_columns("notificaciones_whatsapp")
+    }
+    if "parametros_plantilla_json" not in columnas:
+        with engine.begin() as conexion:
+            conexion.execute(
+                text(
+                    "ALTER TABLE notificaciones_whatsapp "
+                    "ADD COLUMN parametros_plantilla_json TEXT NOT NULL DEFAULT '[]'"
+                )
+            )
 
 
 def sembrar_seguridad_base(session: Session) -> None:
@@ -185,6 +200,7 @@ def inicializar_bd(engine: Engine) -> None:
     from src.infraestructura.semilla_demo import debe_sembrar_demo, sembrar_datos_demo
 
     Base.metadata.create_all(bind=engine)
+    _migrar_parametros_plantilla_whatsapp(engine)
     session_factory = crear_session_factory(engine)
     with session_factory() as session:
         sembrar_seguridad_base(session)

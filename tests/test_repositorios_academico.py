@@ -1129,11 +1129,25 @@ def test_repositorio_notificaciones_whatsapp_idempotencia(
         detalle_error=None,
         creado_en=ahora,
         actualizado_en=ahora,
+        parametros_plantilla=(
+            "Silvia Rojas",
+            "Daniel Rojas",
+            "02/04/2026",
+            "08:15",
+            "5 minutos",
+        ),
     )
 
     guardada = repo_notif.guardar(notif)
     assert guardada.clave_idempotencia == "IDEMP-2026-04-02-ALU-060-TARDANZA"
     assert guardada.estado == EstadoNotificacion.PENDIENTE
+    assert guardada.parametros_plantilla == (
+        "Silvia Rojas",
+        "Daniel Rojas",
+        "02/04/2026",
+        "08:15",
+        "5 minutos",
+    )
 
     # Actualizar notificación existente
     notif_mod = NotificacionWhatsApp(
@@ -1154,12 +1168,20 @@ def test_repositorio_notificaciones_whatsapp_idempotencia(
         detalle_error="Detalle 1",
         creado_en=ahora,
         actualizado_en=ahora,
+        parametros_plantilla=(
+            "Silvia Rojas",
+            "Daniel Rojas",
+            "02/04/2026",
+            "08:15",
+            "7 minutos",
+        ),
     )
     repo_notif.guardar(notif_mod)
 
     por_id = repo_notif.obtener_por_id("notif-001")
     assert por_id is not None
     assert por_id.intentos == 1
+    assert por_id.parametros_plantilla[-1] == "7 minutos"
     assert repo_notif.obtener_por_id("notif-fantasma") is None
 
     por_clave = repo_notif.obtener_por_clave_idempotencia("IDEMP-2026-04-02-ALU-060-TARDANZA")

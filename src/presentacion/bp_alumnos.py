@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from io import BytesIO
 
+import qrcode
 from flask import (
     Blueprint,
     Flask,
@@ -24,6 +26,7 @@ from flask import (
     request,
     url_for,
 )
+from qrcode.image.svg import SvgPathImage
 from sqlalchemy.exc import IntegrityError
 
 from src.aplicacion.servicios_academico import ServicioAcademico
@@ -33,6 +36,7 @@ from src.dominio.carnets import (
     CarnetException,
     CarnetNoEncontradoException,
     CarnetYaAnuladoException,
+    EstadoCarnet,
     MotivoAnulacionCarnet,
 )
 from src.dominio.estados_academicos import (
@@ -161,6 +165,20 @@ def _listar_carnets_alumno(alumno_id: int | None) -> list[CarnetEscolar]:
         return []
     with _obtener_session_factory()() as session:
         return RepositorioCarnets(session).listar_por_alumno(alumno_id)
+
+
+def _generar_qr_svg(codigo_qr: str) -> bytes:
+    qr = qrcode.QRCode(
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=8,
+        border=4,
+    )
+    qr.add_data(codigo_qr)
+    qr.make(fit=True)
+    imagen = qr.make_image(image_factory=SvgPathImage)
+    buffer = BytesIO()
+    imagen.save(buffer)
+    return buffer.getvalue()
 
 
 def _listar_historial_estados(alumno_id: int | None) -> list[HistorialEstadoAlumno]:
@@ -299,9 +317,26 @@ def _render_carnets(
     *,
     alumno_id: int | None = None,
     carnet_validado: CarnetEscolar | None = None,
+    carnet_emitido_id: str | None = None,
 ) -> tuple[str, int]:
     alumnos = _listar_alumnos()
     carnets = _listar_carnets_alumno(alumno_id)
+    carnet_emitido = next(
+        (
+            carnet
+            for carnet in carnets
+            if carnet.id == carnet_emitido_id and carnet.estado == EstadoCarnet.ACTIVO
+        ),
+        None,
+    )
+    alumno_carnet = next(
+        (
+            alumno
+            for alumno in alumnos
+            if carnet_emitido is not None and alumno.alumno_id == carnet_emitido.alumno_id
+        ),
+        None,
+    )
     return (
         render_template(
             "carnets.html",
@@ -310,6 +345,8 @@ def _render_carnets(
             carnets=carnets,
             motivos_anulacion=list(MotivoAnulacionCarnet),
             carnet_validado=carnet_validado,
+            carnet_emitido=carnet_emitido,
+            alumno_carnet=alumno_carnet,
         ),
         status,
     )
@@ -319,7 +356,27 @@ def _render_carnets(
 @permiso_requerido(PermisoOperacion.GESTIONAR_CARNETS)
 def ver_carnets() -> tuple[str, int]:
     alumno_id = _parsear_entero_opcional(request.args.get("alumno_id"))
-    return _render_carnets(200, alumno_id=alumno_id)
+    return _render_carnets(
+        200,
+        alumno_id=alumno_id,
+        carnet_emitido_id=request.args.get("carnet_emitido_id"),
+    )
+
+
+@bp_alumnos.get("/carnets/<carnet_id>/qr.svg")
+@permiso_requerido(PermisoOperacion.GESTIONAR_CARNETS)
+def qr_carnet_svg(carnet_id: str) -> Response:
+    with _obtener_session_factory()() as session:
+        carnet = RepositorioCarnets(session).obtener_por_id(carnet_id)
+
+    if carnet is None or carnet.estado != EstadoCarnet.ACTIVO:
+        abort(404)
+
+    response = Response(_generar_qr_svg(carnet.codigo_qr), mimetype="image/svg+xml")
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Content-Disposition"] = 'inline; filename="carnet-qr.svg"'
+    return response
 
 
 @bp_alumnos.route("/carnets/emitir", methods=["POST"])
@@ -344,11 +401,14 @@ def emitir_carnet() -> Response | tuple[str, int]:
         status = 404 if _es_no_encontrado(error) else 400
         return _render_carnets(status, alumno_id=alumno_id)
 
-    flash(
-        f"Carnet emitido correctamente con código QR {resultado.carnet_nuevo.codigo_qr}.",
-        "success",
+    flash("Carnet emitido correctamente. Está listo para imprimir.", "success")
+    return redirect(
+        url_for(
+            "alumnos.ver_carnets",
+            alumno_id=alumno_id,
+            carnet_emitido_id=resultado.carnet_nuevo.id,
+        )
     )
-    return redirect(url_for("alumnos.ver_carnets", alumno_id=alumno_id))
 
 
 @bp_alumnos.route("/carnets/<carnet_id>/anular", methods=["POST"])

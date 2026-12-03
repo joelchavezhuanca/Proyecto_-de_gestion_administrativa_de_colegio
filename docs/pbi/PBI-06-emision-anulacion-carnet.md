@@ -20,9 +20,10 @@ Como operador con permiso `GESTIONAR_CARNETS`, deseo emitir carnets escolares co
 - **RN-02:** Solo alumnos en estado `ACTIVO` pueden recibir emisión o reposición de carnet.
 - **RN-03:** Cada estudiante puede tener como máximo **un carnet `ACTIVO`** a la vez.
 - **RN-04:** Al emitir un carnet de reposición, el carnet activo previo se anula automáticamente con motivo obligatorio (`EXTRAVIO`, `DANO`, `CAMBIO_DATOS`, `OTRO`).
-- **RN-05:** El `codigo_qr` debe ser único y **opaco** (ej. `DSV-2026-<token_aleatorio>`), sin exponer DNI ni datos personales del menor en texto plano. Nunca se reutiliza un código anulado.
+- **RN-05:** El `codigo_qr` debe ser único y **opaco** (ej. `DSV-2026-<token_aleatorio>` de al menos 128 bits), sin exponer DNI ni datos personales del menor en texto plano. Nunca se reutiliza un código anulado.
 - **RN-06:** Si `PBI-01` recibe un `codigo_qr` en estado `ANULADO` o inexistente, rechaza la asistencia inmediatamente y registra intento fallido en `PBI-16`.
 - **RN-07:** Toda emisión y anulación genera auditoría en `PBI-16`.
+- **RN-08:** El QR imprimible contiene únicamente el `codigo_qr` opaco. La imagen se genera localmente y solo se entrega a operadores autorizados.
 
 ---
 
@@ -40,6 +41,7 @@ Como operador con permiso `GESTIONAR_CARNETS`, deseo emitir carnets escolares co
 - Pruebas nuevas: `tests/test_carnets.py`
 - Enums/Entidades: `EstadoCarnet(ACTIVO, ANULADO)`, `MotivoAnulacionCarnet`, `CarnetEscolar`.
 - Servicio: `ServicioCarnets` (`emitir_carnet`, `anular_carnet`, `validar_carnet_activo`).
+- Presentación: generar el QR como SVG a partir del código persistido y ofrecer una ficha imprimible sin incluir datos personales en el contenido del QR.
 
 ---
 

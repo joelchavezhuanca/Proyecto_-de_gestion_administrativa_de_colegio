@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block titulo %}Notificaciones WhatsApp{% endblock %}
+{% block eyebrow %}Comunicación con las familias{% endblock %}
+{% block encabezado %}Notificaciones WhatsApp{% endblock %}
+{% block subtitulo %}
+<p class="page-subtitle">Revise los avisos generados tras confirmar ingresos puntuales o tardanzas.</p>
+{% endblock %}
+
+{% block contenido %}
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Estado del proveedor</h2>
+      {% if modo == 'meta_cloud' %}
+      <p class="muted small">Meta Cloud API configurada. La entrega depende de la respuesta del proveedor.</p>
+      {% elif modo == 'sin_configurar' %}
+      <p class="muted small">Faltan credenciales de Meta en producción; los envíos se registran como fallidos.</p>
+      {% elif modo == 'simulado' %}
+      <p class="muted small">Simulación local: no se envían mensajes reales.</p>
+      {% else %}
+      <p class="muted small">Proveedor personalizado configurado.</p>
+      {% endif %}
+    </div>
+    <span class="badge-soft">
+      {% if modo == 'meta_cloud' %}Meta Cloud API
+      {% elif modo == 'sin_configurar' %}Sin configurar
+      {% elif modo == 'simulado' %}Simulado
+      {% else %}Personalizado{% endif %}
+    </span>
+  </div>
+  <p class="muted small">
+    Para activar envíos reales, configure <code>META_WHATSAPP_TOKEN</code> y
+    <code>META_WHATSAPP_PHONE_NUMBER_ID</code> en el entorno del servidor. El escaneo confirmado
+    dispara el aviso puntual o de tardanza; la ausencia se procesa después del cierre diario.
+    Apruebe en Meta las plantillas <code>ingreso_puntual</code>,
+    <code>ingreso_tardanza</code> y <code>ausencia_alumno</code> (o configure sus nombres
+    alternativos) con variables del cuerpo en este orden:
+    puntual: apoderado, alumno, fecha, hora; tardanza: apoderado, alumno, fecha, hora, minutos;
+    ausencia: apoderado, alumno, fecha.
+  </p>
+  <p class="muted small">
+    Configure en Meta un encabezado de texto o de imagen (no ambos) y hasta 3 botones de respuesta
+    rápida o llamada a la acción. Para encabezados dinámicos use
+    <code>META_WHATSAPP_HEADER_TEXT</code> o <code>META_WHATSAPP_HEADER_IMAGE_URL</code>;
+    para parámetros de botones dinámicos, configure
+    <code>META_WHATSAPP_BUTTON_PARAMETERS</code> como JSON; si los usa, el tipo y el índice deben
+    coincidir en las tres plantillas aprobadas. Los botones estáticos se administran directamente
+    en Meta. Use solo imágenes HTTPS accesibles por Meta y confirme que el apoderado autorizó
+    recibir los avisos.
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Variables que debe aprobar Meta</h2>
+      <p class="muted small">El texto de cada plantilla debe conservar este orden de variables.</p>
+    </div>
+  </div>
+  <p class="muted small">
+    <strong>Ingreso puntual:</strong> Estimado/a
+    <code>&#123;&#123;1&#125;&#125;</code>,
+    <code>&#123;&#123;2&#125;&#125;</code> ingresó puntualmente el
+    <code>&#123;&#123;3&#125;&#125;</code> a las
+    <code>&#123;&#123;4&#125;&#125;</code>.
+  </p>
+  <p class="muted small">
+    <strong>Tardanza:</strong> Estimado/a <code>&#123;&#123;1&#125;&#125;</code>,
+    <code>&#123;&#123;2&#125;&#125;</code> ingresó tarde el
+    <code>&#123;&#123;3&#125;&#125;</code> a las
+    <code>&#123;&#123;4&#125;&#125;</code>, con
+    <code>&#123;&#123;5&#125;&#125;</code> de tardanza.
+  </p>
+  <p class="muted small">
+    <strong>Ausencia:</strong> Estimado/a <code>&#123;&#123;1&#125;&#125;</code>,
+    <code>&#123;&#123;2&#125;&#125;</code> no registró asistencia el
+    <code>&#123;&#123;3&#125;&#125;</code>. Si tiene un motivo válido, comuníquese con secretaría
+    para presentar la justificación.
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Actividad reciente</h2>
+      <p class="muted small">Últimas {{ notificaciones|length }} notificaciones. Se muestran hasta 50.</p>
+    </div>
+  </div>
+
+  {% if notificaciones %}
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th>Fecha y hora</th>
+          <th>Alumno</th>
+          <th>Apoderado</th>
+          <th>Destino</th>
+          <th>Tipo</th>
+          <th>Estado</th>
+          <th>Intentos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for aviso in notificaciones %}
+        <tr>
+          <td>{{ aviso.fecha|fecha_corta }} {{ aviso.fecha|hora_corta }}</td>
+          <td>{{ aviso.alumno }}</td>
+          <td>{{ aviso.apoderado }}</td>
+          <td>{{ aviso.telefono }}</td>
+          <td><span class="badge-soft">{{ aviso.tipo }}</span></td>
+          <td><span class="badge-soft">{{ aviso.estado }}</span></td>
+          <td>{{ aviso.intentos }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>Aún no hay notificaciones</strong>
+    <p>Los avisos aparecerán aquí después de confirmar un ingreso puntual o tardanza.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
